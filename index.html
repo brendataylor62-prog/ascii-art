@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII Art Generator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0d0d0d;
+  color: #ccc;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 1.5rem;
+  gap: 1.5rem;
+  transition: background 0.4s;
+}
+
+h1 {
+  font-size: 0.85rem;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: #444;
+  font-weight: 400;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 900px;
+  justify-content: center;
+}
+
+input[type="text"] {
+  flex: 1;
+  min-width: 220px;
+  padding: 0.6rem 1rem;
+  background: #181818;
+  border: 1px solid #2e2e2e;
+  border-radius: 8px;
+  color: #e0e0e0;
+  font-size: 1.05rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input[type="text"]:focus { border-color: #555; }
+
+select, button {
+  padding: 0.6rem 0.9rem;
+  background: #181818;
+  border: 1px solid #2e2e2e;
+  border-radius: 8px;
+  color: #ccc;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+select:hover, button:hover { background: #222; border-color: #444; }
+
+#copyBtn {
+  background: #0e1e0e;
+  border-color: #1e3e1e;
+  color: #88cc88;
+}
+#copyBtn:hover { background: #162616; }
+#copyBtn.copied { border-color: #44ff44; color: #44ff44; }
+
+.output-wrapper {
+  width: 100%;
+  max-width: 1400px;
+  background: #090909;
+  border: 1px solid #1a1a1a;
+  border-radius: 14px;
+  padding: 2.5rem 2rem;
+  overflow-x: auto;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.4s;
+}
+
+#output {
+  font-family: 'Courier New', 'Consolas', monospace;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: pre;
+  letter-spacing: 0;
+  user-select: all;
+  transition: opacity 0.1s;
+}
+
+#output.flash { opacity: 0; }
+
+.placeholder {
+  color: #252525;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+</style>
+</head>
+<body>
+
+<h1>ASCII Art Generator</h1>
+
+<div class="controls">
+  <input type="text" id="textInput" placeholder="Type something..." value="HELLO" maxlength="24" autofocus>
+  <select id="styleSelect">
+    <option value="#"># Hash</option>
+    <option value="█">█ Block</option>
+    <option value="*">* Star</option>
+    <option value="@">@ At</option>
+    <option value="░">░ Shade</option>
+    <option value="▓">▓ Dark</option>
+    <option value=".">. Dots</option>
+    <option value="♥">♥ Hearts</option>
+    <option value="•">• Bullets</option>
+  </select>
+  <select id="themeSelect">
+    <option value="fire">🔥 Fire</option>
+    <option value="ocean">🌊 Ocean</option>
+    <option value="forest">🌿 Forest</option>
+    <option value="neon">⚡ Neon</option>
+    <option value="candy">🍬 Candy</option>
+    <option value="mono">⬛ Mono</option>
+    <option value="matrix">💚 Matrix</option>
+    <option value="sunset">🌅 Sunset</option>
+    <option value="ice">❄️ Ice</option>
+  </select>
+  <button id="randomBtn">🎲 Random</button>
+  <button id="copyBtn">Copy</button>
+</div>
+
+<div class="output-wrapper" id="outputWrapper">
+  <pre id="output"></pre>
+  <span class="placeholder" id="placeholder">start typing above...</span>
+</div>
+
+<script>
+const FONT = {
+  ' ': [
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+  ],
+  'A': [
+    "   #   ",
+    "  # #  ",
+    " #   # ",
+    "#######",
+    "#     #",
+    "#     #",
+    "#     #",
+  ],
+  'B': [
+    "###### ",
+    "#     #",
+    "#     #",
+    "###### ",
+    "#     #",
+    "#     #",
+    "###### ",
+  ],
+  'C': [
+    " ##### ",
+    "#     #",
+    "#      ",
+    "#      ",
+    "#      ",
+    "#     #",
+    " ##### ",
+  ],
+  'D': [
+    "#####  ",
+    "#    # ",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#    # ",
+    "#####  ",
+  ],
+  'E': [
+    "#######",
+    "#      ",
+    "#      ",
+    "#####  ",
+    "#      ",
+    "#      ",
+    "#######",
+  ],
+  'F': [
+    "#######",
+    "#      ",
+    "#      ",
+    "#####  ",
+    "#      ",
+    "#      ",
+    "#      ",
+  ],
+  'G': [
+    " ##### ",
+    "#     #",
+    "#      ",
+    "#  ####",
+    "#     #",
+    "#     #",
+    " ##### ",
+  ],
+  'H': [
+    "#     #",
+    "#     #",
+    "#     #",
+    "#######",
+    "#     #",
+    "#     #",
+    "#     #",
+  ],
+  'I': [
+    "#######",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "#######",
+  ],
+  'J': [
+    "  #####",
+    "     # ",
+    "     # ",
+    "     # ",
+    "     # ",
+    "#    # ",
+    " ####  ",
+  ],
+  'K': [
+    "#    # ",
+    "#   #  ",
+    "#  #   ",
+    "###    ",
+    "#  #   ",
+    "#   #  ",
+    "#    # ",
+  ],
+  'L': [
+    "#      ",
+    "#      ",
+    "#      ",
+    "#      ",
+    "#      ",
+    "#      ",
+    "#######",
+  ],
+  'M': [
+    "#     #",
+    "##   ##",
+    "# # # #",
+    "#  #  #",
+    "#     #",
+    "#     #",
+    "#     #",
+  ],
+  'N': [
+    "#     #",
+    "##    #",
+    "# #   #",
+    "#  #  #",
+    "#   # #",
+    "#    ##",
+    "#     #",
+  ],
+  'O': [
+    " ##### ",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    " ##### ",
+  ],
+  'P': [
+    "###### ",
+    "#     #",
+    "#     #",
+    "###### ",
+    "#      ",
+    "#      ",
+    "#      ",
+  ],
+  'Q': [
+    " ##### ",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#  #  #",
+    "#   ## ",
+    " ######",
+  ],
+  'R': [
+    "###### ",
+    "#     #",
+    "#     #",
+    "###### ",
+    "#   #  ",
+    "#    # ",
+    "#     #",
+  ],
+  'S': [
+    " ##### ",
+    "#     #",
+    "#      ",
+    " ##### ",
+    "      #",
+    "#     #",
+    " ##### ",
+  ],
+  'T': [
+    "#######",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+  ],
+  'U': [
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    " ##### ",
+  ],
+  'V': [
+    "#     #",
+    "#     #",
+    "#     #",
+    "#     #",
+    " #   # ",
+    "  # #  ",
+    "   #   ",
+  ],
+  'W': [
+    "#     #",
+    "#     #",
+    "#     #",
+    "#  #  #",
+    "# # # #",
+    "##   ##",
+    "#     #",
+  ],
+  'X': [
+    "#     #",
+    " #   # ",
+    "  # #  ",
+    "   #   ",
+    "  # #  ",
+    " #   # ",
+    "#     #",
+  ],
+  'Y': [
+    "#     #",
+    " #   # ",
+    "  # #  ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+  ],
+  'Z': [
+    "#######",
+    "     # ",
+    "    #  ",
+    "   #   ",
+    "  #    ",
+    " #     ",
+    "#######",
+  ],
+  '0': [
+    " ##### ",
+    "#    ##",
+    "#   # #",
+    "#  #  #",
+    "# #   #",
+    "##    #",
+    " ##### ",
+  ],
+  '1': [
+    "  ##   ",
+    " # #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    " ##### ",
+  ],
+  '2': [
+    " ##### ",
+    "#     #",
+    "      #",
+    "  #### ",
+    " #     ",
+    "#      ",
+    "#######",
+  ],
+  '3': [
+    "#######",
+    "      #",
+    "      #",
+    "   ####",
+    "      #",
+    "      #",
+    "#######",
+  ],
+  '4': [
+    "#    # ",
+    "#    # ",
+    "#    # ",
+    "#######",
+    "     # ",
+    "     # ",
+    "     # ",
+  ],
+  '5': [
+    "#######",
+    "#      ",
+    "#      ",
+    "###### ",
+    "      #",
+    "#     #",
+    " ##### ",
+  ],
+  '6': [
+    " ##### ",
+    "#     #",
+    "#      ",
+    "###### ",
+    "#     #",
+    "#     #",
+    " ##### ",
+  ],
+  '7': [
+    "#######",
+    "      #",
+    "     # ",
+    "    #  ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+  ],
+  '8': [
+    " ##### ",
+    "#     #",
+    "#     #",
+    " ##### ",
+    "#     #",
+    "#     #",
+    " ##### ",
+  ],
+  '9': [
+    " ##### ",
+    "#     #",
+    "#     #",
+    " ######",
+    "      #",
+    "#     #",
+    " ##### ",
+  ],
+  '!': [
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "   #   ",
+    "       ",
+    "   #   ",
+  ],
+  '?': [
+    " ##### ",
+    "#     #",
+    "      #",
+    "    ## ",
+    "   #   ",
+    "       ",
+    "   #   ",
+  ],
+  '.': [
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "  ###  ",
+    "  ###  ",
+  ],
+  ',': [
+    "       ",
+    "       ",
+    "       ",
+    "       ",
+    "  ###  ",
+    "  ###  ",
+    "   #   ",
+  ],
+  '-': [
+    "       ",
+    "       ",
+    "       ",
+    "#######",
+    "       ",
+    "       ",
+    "       ",
+  ],
+  '+': [
+    "       ",
+    "   #   ",
+    "   #   ",
+    "#######",
+    "   #   ",
+    "   #   ",
+    "       ",
+  ],
+  ':': [
+    "       ",
+    "  ###  ",
+    "  ###  ",
+    "       ",
+    "  ###  ",
+    "  ###  ",
+    "       ",
+  ],
+  '/': [
+    "     # ",
+    "    #  ",
+    "    #  ",
+    "   #   ",
+    "  #    ",
+    "  #    ",
+    " #     ",
+  ],
+  '#': [
+    " # # # ",
+    "#######",
+    " # # # ",
+    "#######",
+    " # # # ",
+    "       ",
+    "       ",
+  ],
+};
+
+const THEMES = {
+  fire:   { bg: '#100500', grad: 'linear-gradient(to right, #ff1a00, #ff6600, #ffcc00)' },
+  ocean:  { bg: '#00060f', grad: 'linear-gradient(to right, #0033bb, #0099ff, #55eeff)' },
+  forest: { bg: '#000800', grad: 'linear-gradient(to right, #004400, #00bb00, #aaff33)' },
+  neon:   { bg: '#080010', grad: 'linear-gradient(to right, #ff00ff, #8800ff, #00ffff)' },
+  candy:  { bg: '#100510', grad: 'linear-gradient(to right, #ff69b4, #da70d6, #9370db, #6495ed)' },
+  mono:   { bg: '#0d0d0d', grad: null, color: '#dddddd' },
+  matrix: { bg: '#000900', grad: 'linear-gradient(to right, #003300, #00cc44, #00ff41)' },
+  sunset: { bg: '#0d0308', grad: 'linear-gradient(to right, #7b0040, #cc0033, #ff4400, #ff9900)' },
+  ice:    { bg: '#000510', grad: 'linear-gradient(to right, #99ccff, #66aaff, #3388ff, #aaeeff)' },
+};
+
+function render(text, fillChar) {
+  const chars = text.toUpperCase().split('').map(c => FONT[c] || FONT['?']);
+  if (!chars.length) return '';
+  const rows = [];
+  for (let r = 0; r < 7; r++) {
+    rows.push(chars.map(g => g[r]).join(' '));
+  }
+  return rows.join('\n').replace(/#/g, fillChar);
+}
+
+function applyTheme(key) {
+  const t = THEMES[key];
+  const out = document.getElementById('output');
+  document.body.style.background = t.bg;
+  if (t.grad) {
+    out.style.background = t.grad;
+    out.style.webkitBackgroundClip = 'text';
+    out.style.backgroundClip = 'text';
+    out.style.webkitTextFillColor = 'transparent';
+    out.style.color = 'transparent';
+  } else {
+    out.style.background = 'none';
+    out.style.webkitBackgroundClip = 'unset';
+    out.style.backgroundClip = 'unset';
+    out.style.webkitTextFillColor = t.color;
+    out.style.color = t.color;
+  }
+}
+
+function update(animate) {
+  const text = document.getElementById('textInput').value;
+  const fill = document.getElementById('styleSelect').value;
+  const theme = document.getElementById('themeSelect').value;
+  const out = document.getElementById('output');
+  const ph = document.getElementById('placeholder');
+
+  if (!text.trim()) {
+    out.textContent = '';
+    ph.style.display = '';
+    return;
+  }
+  ph.style.display = 'none';
+
+  if (animate) {
+    out.classList.add('flash');
+    setTimeout(() => {
+      out.textContent = render(text, fill);
+      applyTheme(theme);
+      out.classList.remove('flash');
+    }, 80);
+  } else {
+    out.textContent = render(text, fill);
+    applyTheme(theme);
+  }
+}
+
+const STYLE_OPTS = ['#', '█', '*', '@', '░', '▓', '.', '♥', '•'];
+const THEME_KEYS = Object.keys(THEMES);
+
+document.getElementById('textInput').addEventListener('input', () => update(false));
+document.getElementById('styleSelect').addEventListener('change', () => update(true));
+document.getElementById('themeSelect').addEventListener('change', () => update(true));
+
+document.getElementById('randomBtn').addEventListener('click', () => {
+  const themeEl = document.getElementById('themeSelect');
+  const styleEl = document.getElementById('styleSelect');
+  let t; do { t = THEME_KEYS[Math.floor(Math.random() * THEME_KEYS.length)]; } while (t === themeEl.value);
+  themeEl.value = t;
+  styleEl.value = STYLE_OPTS[Math.floor(Math.random() * STYLE_OPTS.length)];
+  update(true);
+});
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const text = document.getElementById('output').textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('output'));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+});
+
+update(false);
+</script>
+</body>
+</html>
